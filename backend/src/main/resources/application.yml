@@ -1,0 +1,74 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: pcwatch-backend
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    url: ${PCWATCH_DB_URL:jdbc:postgresql://localhost:5432/pcwatch}
+    username: ${PCWATCH_DB_USERNAME:pcwatch_app}
+    password: ${PCWATCH_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: pcwatch-hikari
+      maximum-pool-size: ${PCWATCH_DB_MAX_POOL:20}
+      minimum-idle: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: ${PCWATCH_FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+pcwatch:
+  environment: ${PCWATCH_ENV:dev}
+  security:
+    jwt:
+      issuer: ${PCWATCH_JWT_ISSUER:https://pcwatch.internal}
+      audience: ${PCWATCH_JWT_AUDIENCE:pcwatch-ui}
+      access-token-ttl-sec: 900
+      refresh-token-ttl-days: 7
+      elevation-token-ttl-sec: 300
+      # Base64-encoded 256-bit secret for dev/local; MUST be overridden via PCWATCH_JWT_SIGNING_SECRET in prod
+      hmac-secret-base64: ${PCWATCH_JWT_SIGNING_SECRET:}
+    totp-encryption-key-base64: ${PCWATCH_TOTP_ENC_KEY:}
+    cookie-secure: ${PCWATCH_COOKIE_SECURE:true}
+    max-failed-login-attempts: 5
+    lockout-minutes: 15
+    bootstrap-admin-password: ${PCWATCH_BOOTSTRAP_ADMIN_PASSWORD:}
+  monitoring:
+    heartbeat-interval-sec: 60
+    ping-interval-sec: 120
+    ping-max-concurrency: 100
+  retention:
+    raw-telemetry-days: 30
+    heartbeat-dedup-hours: 48

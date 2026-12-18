@@ -1,0 +1,28 @@
+# Maven / Java
+backend/target/
+*.jar
+*.war
+*.class
+hs_err_pid*.log
+
+# Node / React (future frontend)
+node_modules/
+dist/
+
+# Go (future agents)
+*.exe
+*.out
+
+# Local configs & secrets
+application-local.yml
+*.env
+*.p12
+*.pem
+*.key
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

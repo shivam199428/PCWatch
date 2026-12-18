@@ -1,0 +1,24 @@
+# Example local development configuration for PCWatch Backend.
+# Copy to application-local.yml or set environment variables; never commit real secrets.
+
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/pcwatch_dev
+    username: pcwatch_migrator
+    password: CHANGE_ME_MIGRATOR_PASSWORD
+  flyway:
+    enabled: true
+
+pcwatch:
+  environment: local
+  security:
+    jwt:
+      # Generate with: openssl rand -base64 32 (required in prod via PCWATCH_JWT_SIGNING_SECRET)
+      hmac-secret-base64: CHANGE_ME_BASE64_32_BYTE_JWT_SECRET
+    # Generate with: openssl rand -base64 32 (required in prod via PCWATCH_TOTP_ENC_KEY)
+    totp-encryption-key-base64: CHANGE_ME_BASE64_32_BYTE_AES_KEY
+    # Required in prod only if bootstrapping initial admin (PCWATCH_BOOTSTRAP_ADMIN_PASSWORD)
+    bootstrap-admin-password: ""
