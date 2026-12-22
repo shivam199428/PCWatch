@@ -13,7 +13,7 @@
 
     <groupId>com.pcwatch</groupId>
     <artifactId>pcwatch-backend</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <name>PCWatch Backend</name>
     <description>PCWatch Enterprise PC Monitoring, Uptime Analytics and Remote Power Management Backend</description>
 
@@ -25,6 +25,7 @@
         <nimbus.version>10.11.1</nimbus.version>
         <jcs.version>1.1</jcs.version>
         <poi.version>5.5.1</poi.version>
+        <jna.version>5.16.0</jna.version>
     </properties>
 
     <dependencies>
@@ -76,6 +77,11 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>${jna.version}</version>
         </dependency>
 
         <!-- PostgreSQL & Flyway Database Extension -->

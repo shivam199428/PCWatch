@@ -12,6 +12,12 @@ dist/
 # Go (future agents)
 *.exe
 *.out
+pcwatch-agent/build/
+*.msi
+*.deb
+*.rpm
+*.wixpdb
+.wix/
 
 # Local configs & secrets
 application-local.yml

@@ -1,0 +1,10 @@
+{
+  "agentVersion": "0.5.0-phase5",
+  "stateDir": "/var/lib/pcwatch",
+  "logDir": "/var/log/pcwatch",
+  "collectionIntervalNs": 60000000000,
+  "collectionTimeoutNs": 10000000000,
+  "metricsEnabled": true,
+  "maxLogSizeMb": 10,
+  "maxLogBackups": 5
+}

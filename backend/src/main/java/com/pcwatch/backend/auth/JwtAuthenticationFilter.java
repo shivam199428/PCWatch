@@ -28,13 +28,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7).trim();
-            try {
-                PcWatchPrincipal principal = jwtService.parseAndValidateAccessToken(token);
-                var auth = new UsernamePasswordAuthenticationToken(principal, null, principal.authorities());
-                SecurityContextHolder.getContext().setAuthentication(auth);
-            } catch (JwtService.InvalidJwtException ex) {
-                SecurityContextHolder.clearContext();
-                request.setAttribute("pcwatch.jwt.error", ex.getMessage());
+            if (!token.startsWith("pcw_enr_") && !token.startsWith("pcw_agt_")) {
+                try {
+                    PcWatchPrincipal principal = jwtService.parseAndValidateAccessToken(token);
+                    var auth = new UsernamePasswordAuthenticationToken(principal, null, principal.authorities());
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                } catch (JwtService.InvalidJwtException ex) {
+                    SecurityContextHolder.clearContext();
+                    request.setAttribute("pcwatch.jwt.error", ex.getMessage());
+                }
             }
         }
         filterChain.doFilter(request, response);

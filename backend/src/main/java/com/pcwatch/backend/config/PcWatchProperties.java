@@ -23,6 +23,9 @@ public class PcWatchProperties {
     @Valid
     private Retention retention = new Retention();
 
+    @Valid
+    private Command command = new Command();
+
     public String getEnvironment() {
         return environment;
     }
@@ -196,9 +199,19 @@ public class PcWatchProperties {
         @Max(3600)
         private int heartbeatIntervalSec = 60;
 
+        private boolean pingEnabled = true;
+
         @Min(30)
         @Max(3600)
         private int pingIntervalSec = 120;
+
+        @Min(200)
+        @Max(10000)
+        private int pingTimeoutMs = 1500;
+
+        @Min(0)
+        @Max(3)
+        private int pingRetries = 1;
 
         @Min(1)
         @Max(500)
@@ -212,12 +225,36 @@ public class PcWatchProperties {
             this.heartbeatIntervalSec = heartbeatIntervalSec;
         }
 
+        public boolean isPingEnabled() {
+            return pingEnabled;
+        }
+
+        public void setPingEnabled(boolean pingEnabled) {
+            this.pingEnabled = pingEnabled;
+        }
+
         public int getPingIntervalSec() {
             return pingIntervalSec;
         }
 
         public void setPingIntervalSec(int pingIntervalSec) {
             this.pingIntervalSec = pingIntervalSec;
+        }
+
+        public int getPingTimeoutMs() {
+            return pingTimeoutMs;
+        }
+
+        public void setPingTimeoutMs(int pingTimeoutMs) {
+            this.pingTimeoutMs = pingTimeoutMs;
+        }
+
+        public int getPingRetries() {
+            return pingRetries;
+        }
+
+        public void setPingRetries(int pingRetries) {
+            this.pingRetries = pingRetries;
         }
 
         public int getPingMaxConcurrency() {
@@ -250,6 +287,53 @@ public class PcWatchProperties {
 
         public void setHeartbeatDedupHours(int heartbeatDedupHours) {
             this.heartbeatDedupHours = heartbeatDedupHours;
+        }
+    }
+
+    public Command getCommand() {
+        return command;
+    }
+
+    public void setCommand(Command command) {
+        this.command = command;
+    }
+
+    public static class Command {
+        private String signingKeystorePath = "";
+        private String signingKeystorePassword = "";
+        private String signingKeyAlias = "pcwatch-cmd-signing";
+        private String signingKeyId = "cmd-key-01";
+
+        public String getSigningKeystorePath() {
+            return signingKeystorePath;
+        }
+
+        public void setSigningKeystorePath(String signingKeystorePath) {
+            this.signingKeystorePath = signingKeystorePath;
+        }
+
+        public String getSigningKeystorePassword() {
+            return signingKeystorePassword;
+        }
+
+        public void setSigningKeystorePassword(String signingKeystorePassword) {
+            this.signingKeystorePassword = signingKeystorePassword;
+        }
+
+        public String getSigningKeyAlias() {
+            return signingKeyAlias;
+        }
+
+        public void setSigningKeyAlias(String signingKeyAlias) {
+            this.signingKeyAlias = signingKeyAlias;
+        }
+
+        public String getSigningKeyId() {
+            return signingKeyId;
+        }
+
+        public void setSigningKeyId(String signingKeyId) {
+            this.signingKeyId = signingKeyId;
         }
     }
 }

@@ -1,0 +1,33 @@
+name: pcwatch-agent
+arch: ${PCWATCH_ARCH}
+platform: linux
+version: 0.5.0
+release: "1"
+section: admin
+priority: optional
+maintainer: PCWatch Enterprise <pcwatch@egov.cdac.in>
+description: PCWatch Enterprise PC Monitoring Agent (Monitoring + Authorized Power Management)
+license: Proprietary
+contents:
+  - src: ${PCWATCH_BIN}
+    dst: /usr/local/bin/pcwatch-agent
+    file_info:
+      mode: 0755
+  - src: ./pcwatch-agent.service
+    dst: /etc/systemd/system/pcwatch-agent.service
+    file_info:
+      mode: 0644
+  - src: ./50-pcwatch.rules
+    dst: /etc/polkit-1/rules.d/50-pcwatch.rules
+    file_info:
+      mode: 0644
+  - src: ./agent-config.default.json
+    dst: /etc/pcwatch/agent-config.json
+    type: config|noreplace
+    file_info:
+      mode: 0640
+scripts:
+  preinstall: ./scripts/preinstall.sh
+  postinstall: ./scripts/postinstall.sh
+  preremove: ./scripts/preremove.sh
+  postremove: ./scripts/postremove.sh

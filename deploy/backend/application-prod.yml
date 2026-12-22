@@ -1,0 +1,68 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${PCWATCH_DB_URL:jdbc:postgresql://127.0.0.1:5432/pcwatch}
+    username: ${PCWATCH_DB_USERNAME:pcwatch_app}
+    password: ${PCWATCH_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${PCWATCH_DB_MAX_POOL:25}
+      minimum-idle: 5
+      connection-timeout: 10000
+  flyway:
+    enabled: ${PCWATCH_FLYWAY_ENABLED:false}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${PCWATCH_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${PCWATCH_SWAGGER_ENABLED:false}
+
+pcwatch:
+  environment: prod
+  security:
+    cookie-secure: true
+    jwt:
+      issuer: ${PCWATCH_JWT_ISSUER:https://pcwatch.egov.cdac.in}
+      audience: pcwatch-ui
+      hmac-secret-base64: ${PCWATCH_JWT_SIGNING_SECRET}
+    totp-encryption-key-base64: ${PCWATCH_TOTP_ENC_KEY}
+    bootstrap-admin-password: ${PCWATCH_BOOTSTRAP_ADMIN_PASSWORD:}
+  command:
+    signing-keystore-path: ${PCWATCH_COMMAND_SIGNING_KEYSTORE_PATH}
+    signing-keystore-password: ${PCWATCH_COMMAND_SIGNING_KEYSTORE_PASSWORD}
+    signing-key-alias: ${PCWATCH_COMMAND_SIGNING_KEY_ALIAS:pcwatch-cmd-signing}
+    signing-key-id: ${PCWATCH_COMMAND_SIGNING_KEY_ID:cmd-key-prod-01}
+  monitoring:
+    heartbeat-interval-sec: 60
+    ping-interval-sec: 120
+    ping-max-concurrency: 100
+  retention:
+    raw-telemetry-days: 30
+    heartbeat-dedup-hours: 48
+
+logging:
+  level:
+    root: INFO
+    com.pcwatch.backend: INFO

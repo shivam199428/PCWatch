@@ -28,6 +28,7 @@ import java.util.UUID;
 public class AuditService {
 
     public static final String APP_CHAIN = "APP_AUDIT";
+    public static final String COMMAND_CHAIN = "COMMAND_AUDIT";
     public static final String GENESIS_HASH = "0000000000000000000000000000000000000000000000000000000000000000";
     private static final DateTimeFormatter UTC_MICRO_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'").withZone(ZoneOffset.UTC);
@@ -90,6 +91,113 @@ public class AuditService {
         jdbcTemplate.update(
                 "UPDATE audit_chain_head SET last_seq = ?, last_hash = ?, updated_at = ? WHERE chain_name = ?",
                 nextSeq, recordHash, Timestamp.from(occurredAt), APP_CHAIN);
+    }
+
+    @Transactional
+    public void recordCommandAudit(UUID commandId,
+                                   String fromStatus,
+                                   String toStatus,
+                                   String actorType,
+                                   String actorId,
+                                   String message) {
+        Map<String, Object> head = jdbcTemplate.queryForMap(
+                "SELECT last_seq, last_hash FROM audit_chain_head WHERE chain_name = ? FOR UPDATE",
+                COMMAND_CHAIN);
+        long prevSeq = ((Number) head.get("last_seq")).longValue();
+        String prevHash = (String) head.get("last_hash");
+        long nextSeq = prevSeq + 1;
+        Instant occurredAt = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+
+        String recordHash = computeCommandAuditHash(
+                nextSeq, prevHash, occurredAt, commandId, fromStatus, toStatus, actorType, actorId, message);
+
+        jdbcTemplate.update(
+                """
+                INSERT INTO pc_command_audit (
+                    chain_seq, command_id, from_status, to_status, actor_type, actor_id,
+                    message, prev_hash, record_hash, occurred_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                nextSeq,
+                commandId,
+                fromStatus,
+                toStatus,
+                actorType,
+                actorId,
+                message,
+                prevHash,
+                recordHash,
+                Timestamp.from(occurredAt));
+
+        jdbcTemplate.update(
+                "UPDATE audit_chain_head SET last_seq = ?, last_hash = ?, updated_at = ? WHERE chain_name = ?",
+                nextSeq, recordHash, Timestamp.from(occurredAt), COMMAND_CHAIN);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CommandAuditEntry> listCommandAudit(UUID commandId) {
+        return jdbcTemplate.query(
+                """
+                SELECT audit_id, chain_seq, command_id, from_status, to_status, actor_type, actor_id,
+                       message, prev_hash, record_hash, occurred_at
+                FROM pc_command_audit
+                WHERE command_id = ?
+                ORDER BY chain_seq ASC
+                """,
+                (rs, rowNum) -> mapCommandRow(rs),
+                commandId);
+    }
+
+    @Transactional(readOnly = true)
+    public ChainVerificationResult verifyCommandChain() {
+        List<CommandAuditEntry> entries = jdbcTemplate.query(
+                """
+                SELECT audit_id, chain_seq, command_id, from_status, to_status, actor_type, actor_id,
+                       message, prev_hash, record_hash, occurred_at
+                FROM pc_command_audit
+                ORDER BY chain_seq ASC
+                """,
+                (rs, rowNum) -> mapCommandRow(rs));
+        String expectedPrev = GENESIS_HASH;
+        long expectedSeq = 1;
+        for (CommandAuditEntry e : entries) {
+            if (e.chainSeq() != expectedSeq || !expectedPrev.equals(e.prevHash())) {
+                return new ChainVerificationResult(false, entries.size(), e.chainSeq(), "Command audit sequence or prev_hash mismatch");
+            }
+            String recomputed = computeCommandAuditHash(
+                    e.chainSeq(), e.prevHash(), e.occurredAt(), e.commandId(),
+                    e.fromStatus(), e.toStatus(), e.actorType(), e.actorId(), e.message());
+            if (!recomputed.equals(e.recordHash())) {
+                return new ChainVerificationResult(false, entries.size(), e.chainSeq(), "Command audit record hash mismatch");
+            }
+            expectedPrev = e.recordHash();
+            expectedSeq++;
+        }
+        return new ChainVerificationResult(true, entries.size(), null, "Command audit chain verified");
+    }
+
+    public String computeCommandAuditHash(long chainSeq,
+                                          String prevHash,
+                                          Instant occurredAt,
+                                          UUID commandId,
+                                          String fromStatus,
+                                          String toStatus,
+                                          String actorType,
+                                          String actorId,
+                                          String message) {
+        Map<String, Object> logicalRecord = new LinkedHashMap<>();
+        logicalRecord.put("actorId", actorId);
+        logicalRecord.put("actorType", actorType);
+        logicalRecord.put("chainName", COMMAND_CHAIN);
+        logicalRecord.put("chainSeq", chainSeq);
+        logicalRecord.put("commandId", commandId.toString());
+        logicalRecord.put("fromStatus", fromStatus);
+        logicalRecord.put("message", message);
+        logicalRecord.put("occurredAt", UTC_MICRO_FORMATTER.format(occurredAt.truncatedTo(ChronoUnit.MICROS)));
+        logicalRecord.put("prevHash", prevHash);
+        logicalRecord.put("toStatus", toStatus);
+        String rawJson = objectMapper.writeValueAsString(logicalRecord);
+        return sha256Hex(canonicalizeJsonBytes(rawJson));
     }
 
     @Transactional(readOnly = true)
@@ -232,6 +340,21 @@ public class AuditService {
         }
     }
 
+    private static CommandAuditEntry mapCommandRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new CommandAuditEntry(
+                rs.getLong("audit_id"),
+                rs.getLong("chain_seq"),
+                rs.getObject("command_id", UUID.class),
+                rs.getString("from_status"),
+                rs.getString("to_status"),
+                rs.getString("actor_type"),
+                rs.getString("actor_id"),
+                rs.getString("message"),
+                rs.getString("prev_hash"),
+                rs.getString("record_hash"),
+                rs.getObject("occurred_at", OffsetDateTime.class).toInstant());
+    }
+
     public record AuditLogEntry(
             long auditId,
             long chainSeq,
@@ -243,6 +366,20 @@ public class AuditService {
             String sourceIp,
             String outcome,
             String detailsJson,
+            String prevHash,
+            String recordHash,
+            Instant occurredAt) {
+    }
+
+    public record CommandAuditEntry(
+            long auditId,
+            long chainSeq,
+            UUID commandId,
+            String fromStatus,
+            String toStatus,
+            String actorType,
+            String actorId,
+            String message,
             String prevHash,
             String recordHash,
             Instant occurredAt) {

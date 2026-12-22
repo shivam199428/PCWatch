@@ -1,0 +1,27 @@
+[Unit]
+Description=PCWatch Enterprise PC Monitoring Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=pcwatch
+Group=pcwatch
+ExecStart=/usr/local/bin/pcwatch-agent -config /etc/pcwatch/agent-config.json
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=30s
+
+# Hardening (compatible with polkit D-Bus power operations)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/pcwatch /var/log/pcwatch
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -119,6 +119,50 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(ElevationRequiredException.class)
+    public ProblemDetail handleElevationRequired(ElevationRequiredException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setType(URI.create("https://pcwatch.internal/errors/mfa-elevation-required"));
+        problem.setTitle("MFA Step-Up Elevation Required");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("errorCode", ex.getErrorCode());
+        problem.setProperty("timestamp", Instant.now(clock).toString());
+        return problem;
+    }
+
+    @ExceptionHandler(CommandExpiredException.class)
+    public ProblemDetail handleCommandExpired(CommandExpiredException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.GONE, ex.getMessage());
+        problem.setType(URI.create("https://pcwatch.internal/errors/command-expired"));
+        problem.setTitle("Command Expired");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("errorCode", ex.getErrorCode());
+        problem.setProperty("timestamp", Instant.now(clock).toString());
+        return problem;
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ProblemDetail handleRateLimit(RateLimitExceededException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setType(URI.create("https://pcwatch.internal/errors/rate-limit-exceeded"));
+        problem.setTitle("Rate Limit Exceeded");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("errorCode", "RATE_LIMIT_EXCEEDED");
+        problem.setProperty("timestamp", Instant.now(clock).toString());
+        return problem;
+    }
+
+    @ExceptionHandler(ExportLimitExceededException.class)
+    public ProblemDetail handleExportLimit(ExportLimitExceededException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, ex.getMessage());
+        problem.setType(URI.create("https://pcwatch.internal/errors/export-limit-exceeded"));
+        problem.setTitle("Export Limit Exceeded");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("errorCode", "EXPORT_LIMIT_EXCEEDED");
+        problem.setProperty("timestamp", Instant.now(clock).toString());
+        return problem;
+    }
+
     @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class})
     public ProblemDetail handleIllegalArgument(Exception ex, HttpServletRequest request) {
         String detail = ex instanceof HttpMessageNotReadableException ? "Malformed JSON request payload" : ex.getMessage();

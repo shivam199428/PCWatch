@@ -1,0 +1,84 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package
+    Name="PCWatch Monitoring Agent"
+    Manufacturer="PCWatch Enterprise"
+    Version="0.5.0.0"
+    UpgradeCode="8F4E2D90-6C3B-4B7A-9F1E-2C8D5A7E4B01"
+    Scope="perMachine"
+    InstallerVersion="500">
+
+    <SummaryInformation
+      Description="PCWatch Enterprise PC Monitoring Agent (Windows Service + Session-0 Notifier)"
+      Manufacturer="PCWatch Enterprise" />
+
+    <MajorUpgrade
+      DowngradeErrorMessage="A newer version of [ProductName] is already installed. Downgrades below minSupportedVersion are blocked."
+      Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PCWatch" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="PCWatchDataRoot" Name="PCWatch">
+        <Directory Id="PCWatchConfigDir" Name="config" />
+        <Directory Id="PCWatchStateDir" Name="state" />
+        <Directory Id="PCWatchLogsDir" Name="logs" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AgentBinaries" Directory="INSTALLFOLDER">
+      <Component Id="CmpAgentExe" Guid="1A2B3C4D-1111-4000-8000-000000000001">
+        <File Id="FileAgentExe" Source="$(var.BuildDir)\pcwatch-agent.exe" KeyPath="yes" />
+        <ServiceInstall
+          Id="InstallPCWatchAgent"
+          Name="PCWatchAgent"
+          DisplayName="PCWatch Monitoring Agent"
+          Description="PCWatch Enterprise PC Monitoring, Uptime Telemetry, and Authorized Power Management Agent"
+          Type="ownProcess"
+          Start="auto"
+          ErrorControl="normal"
+          Account="LocalSystem">
+          <util:ServiceConfig
+            FirstFailureActionType="restart"
+            SecondFailureActionType="restart"
+            ThirdFailureActionType="restart"
+            RestartServiceDelayInSeconds="60"
+            ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl
+          Id="ControlPCWatchAgent"
+          Name="PCWatchAgent"
+          Start="install"
+          Stop="both"
+          Remove="uninstall"
+          Wait="yes" />
+      </Component>
+
+      <Component Id="CmpNotifierExe" Guid="1A2B3C4D-1111-4000-8000-000000000002">
+        <File Id="FileNotifierExe" Source="$(var.BuildDir)\pcwatch-notifier.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Preserve configuration, state, identity, credentials, and logs across upgrades and uninstalls -->
+    <ComponentGroup Id="AgentConfigAndDirs">
+      <Component Id="CmpDefaultConfig" Directory="PCWatchConfigDir" Guid="1A2B3C4D-1111-4000-8000-000000000003" NeverOverwrite="yes" Permanent="yes">
+        <File Id="FileDefaultConfig" Source="$(var.DeployDir)\agent-config.default.json" Name="agent-config.json" KeyPath="yes" />
+      </Component>
+      <Component Id="CmpStateDir" Directory="PCWatchStateDir" Guid="1A2B3C4D-1111-4000-8000-000000000004" Permanent="yes">
+        <CreateFolder />
+      </Component>
+      <Component Id="CmpLogsDir" Directory="PCWatchLogsDir" Guid="1A2B3C4D-1111-4000-8000-000000000005" Permanent="yes">
+        <CreateFolder />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="ProductFeature" Title="PCWatch Monitoring Agent" Level="1">
+      <ComponentGroupRef Id="AgentBinaries" />
+      <ComponentGroupRef Id="AgentConfigAndDirs" />
+    </Feature>
+  </Package>
+</Wix>

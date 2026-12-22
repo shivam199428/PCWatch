@@ -1,0 +1,29 @@
+[Unit]
+Description=PCWatch Enterprise Backend Server
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pcwatchsrv
+Group=pcwatchsrv
+WorkingDirectory=/opt/pcwatch-server
+EnvironmentFile=/etc/pcwatch-server/pcwatch-server.env
+ExecStart=/usr/bin/java -Xms1g -Xmx4g -Duser.timezone=UTC -jar /opt/pcwatch-server/pcwatch-backend.jar --spring.config.additional-location=file:/etc/pcwatch-server/application-prod.yml
+Restart=on-failure
+RestartSec=10s
+SuccessExitStatus=143
+TimeoutStopSec=35s
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/log/pcwatch-server
+# Allow ICMP socket probing without full root
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+
+[Install]
+WantedBy=multi-user.target

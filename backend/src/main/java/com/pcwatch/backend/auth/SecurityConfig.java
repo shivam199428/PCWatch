@@ -1,5 +1,6 @@
 package com.pcwatch.backend.auth;
 
+import com.pcwatch.backend.agent.AgentAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -24,13 +25,16 @@ import java.time.Instant;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final AgentAuthenticationFilter agentAuthenticationFilter;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          AgentAuthenticationFilter agentAuthenticationFilter,
                           ObjectMapper objectMapper,
                           Clock clock) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.agentAuthenticationFilter = agentAuthenticationFilter;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
@@ -49,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
+                                "/api/v1/agent/enroll",
                                 "/actuator/health",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
@@ -81,6 +86,7 @@ public class SecurityConfig {
                         })
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(agentAuthenticationFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 }

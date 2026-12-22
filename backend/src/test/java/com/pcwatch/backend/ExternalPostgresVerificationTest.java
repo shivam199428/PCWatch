@@ -112,7 +112,7 @@ class ExternalPostgresVerificationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.application").value("pcwatch-backend"))
-                .andExpect(jsonPath("$.configEntriesCount").value(7));
+                .andExpect(jsonPath("$.configEntriesCount").value(9));
     }
 
     @Test
